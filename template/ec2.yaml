@@ -1,0 +1,90 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: EC2 con User Data avanzado y reemplazo forzado v3
+
+Resources:
+  MySecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Permitir trafico HTTP entrante
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+
+  MyAdvancedEC2:
+    Type: AWS::EC2::Instance
+    Properties:
+      AvailabilityZone: us-east-1a
+      ImageId: ami-0cca150d127c2216f
+      InstanceType: t3.micro
+
+      NetworkInterfaces:
+        - AssociatePublicIpAddress: "true"
+          DeviceIndex: "0"
+          GroupSet:
+            - Fn::GetAtt: [MySecurityGroup, GroupId]
+
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          systemctl stop firewalld
+          systemctl disable firewalld
+          yum update -y
+          yum install -y httpd
+          systemctl start httpd
+          systemctl enable httpd
+
+          TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+          INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+          PUBLIC_IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
+          AZONE=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/availability-zone)
+
+          cat << 'EOF' > /var/www/html/index.html
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Servidor EC2 Activo</title>
+              <style>
+                  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+                  body { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; color: #333; padding: 20px; }
+                  .card { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); max-width: 550px; width: 100%; text-align: center; }
+                  h1 { color: #1e3c72; margin-bottom: 15px; font-size: 26px; }
+                  p { color: #666; margin-bottom: 10px; font-size: 16px; }
+                  .meta-box { background: #f4f6f9; border-left: 5px solid #2a5298; padding: 15px; text-align: left; border-radius: 4px; margin-bottom: 15px; font-family: monospace; }
+              </style>
+          </head>
+          <body>
+              <div class="card">
+                  <h1>Examen Final Arquitectura de Computadores</h1>
+                  <p><strong>Estudiante:</strong> Dairo Angarita</p>
+                  <p><strong>Código:</strong> [Tu Código aquí]</p>
+                  <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+                  <div class="meta-box">
+                      <strong>Metadatos de la Instancia:</strong><br>
+                      • ID: INSTANCE_PLACEHOLDER<br>
+                      • IP Pública: IP_PLACEHOLDER<br>
+                      • Zona: ZONE_PLACEHOLDER
+                  </div>
+              </div>
+              <script>
+                  // Reemplazo dinámico en el cliente con las variables obtenidas del shell
+                  document.body.innerHTML = document.body.innerHTML
+                      .replace('INSTANCE_PLACEHOLDER', '')
+                      .replace('IP_PLACEHOLDER', '')
+                      .replace('ZONE_PLACEHOLDER', '');
+              </script>
+          </body>
+          </html>
+          EOF
+          
+          # Inyección real de los valores en el HTML generado
+          sed -i "s/INSTANCE_PLACEHOLDER/$INSTANCE_ID/g" /var/www/html/index.html
+          sed -i "s/IP_PLACEHOLDER/$PUBLIC_IP/g" /var/www/html/index.html
+          sed -i "s/ZONE_PLACEHOLDER/$AZONE/g" /var/www/html/index.html
