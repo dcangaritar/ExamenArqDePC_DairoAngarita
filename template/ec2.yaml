@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: EC2 con User Data avanzado y reemplazo forzado v3
+Description: EC2 con User Data avanzado y reemplazo forzado v4
 
 Resources:
   MySecurityGroup:
@@ -39,11 +39,13 @@ Resources:
           systemctl start httpd
           systemctl enable httpd
 
+          # Obtención de metadatos de la instancia (IMDSv2)
           TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
           INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
           PUBLIC_IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/public-ipv4)
           AZONE=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/availability-zone)
 
+          # Creación del archivo HTML Base
           cat << 'EOF' > /var/www/html/index.html
           <!DOCTYPE html>
           <html lang="es">
@@ -57,34 +59,27 @@ Resources:
                   .card { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); max-width: 550px; width: 100%; text-align: center; }
                   h1 { color: #1e3c72; margin-bottom: 15px; font-size: 26px; }
                   p { color: #666; margin-bottom: 10px; font-size: 16px; }
-                  .meta-box { background: #f4f6f9; border-left: 5px solid #2a5298; padding: 15px; text-align: left; border-radius: 4px; margin-bottom: 15px; font-family: monospace; }
+                  .meta-box { background: #f4f6f9; border-left: 5px solid #2a5298; padding: 15px; text-align: left; border-radius: 4px; margin-bottom: 15px; font-family: monospace; font-size: 14px; }
               </style>
           </head>
           <body>
               <div class="card">
                   <h1>Examen Final Arquitectura de Computadores</h1>
                   <p><strong>Estudiante:</strong> Dairo Angarita</p>
-                  <p><strong>Código:</strong> [Tu Código aquí]</p>
+                  <p><strong>Código:</strong> 0192475</p>
                   <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
                   <div class="meta-box">
                       <strong>Metadatos de la Instancia:</strong><br>
-                      • ID: INSTANCE_PLACEHOLDER<br>
-                      • IP Pública: IP_PLACEHOLDER<br>
-                      • Zona: ZONE_PLACEHOLDER
+                      • <strong>ID:</strong> INSTANCE_PLACEHOLDER<br>
+                      • <strong>IP Pública:</strong> IP_PLACEHOLDER<br>
+                      • <strong>Zona:</strong> ZONE_PLACEHOLDER
                   </div>
               </div>
-              <script>
-                  // Reemplazo dinámico en el cliente con las variables obtenidas del shell
-                  document.body.innerHTML = document.body.innerHTML
-                      .replace('INSTANCE_PLACEHOLDER', '')
-                      .replace('IP_PLACEHOLDER', '')
-                      .replace('ZONE_PLACEHOLDER', '');
-              </script>
           </body>
           </html>
           EOF
           
-          # Inyección real de los valores en el HTML generado
+          # Inyección en caliente de los valores reales obtenidos en el HTML
           sed -i "s/INSTANCE_PLACEHOLDER/$INSTANCE_ID/g" /var/www/html/index.html
           sed -i "s/IP_PLACEHOLDER/$PUBLIC_IP/g" /var/www/html/index.html
           sed -i "s/ZONE_PLACEHOLDER/$AZONE/g" /var/www/html/index.html
