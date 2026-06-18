@@ -1,31 +1,19 @@
-# Examen Final - Arquitectura de Computadores
+# Examen Final - Despliegue Automatizado
 
-## 🎯 Objetivo del Proyecto
-El objetivo principal de este proyecto es diseñar, versionar, desplegar y eliminar de manera completamente automatizada una infraestructura virtualizada en la nube de AWS utilizando **CloudFormation** y pipelines de CI/CD con **GitHub Actions**. Asimismo, se implementan buenas prácticas de control de versiones mediante **Git Flow** y metodologías de trabajo colaborativo.
+## Objetivo del Proyecto
+Diseñar, versionar, desplegar y eliminar de forma automatizada una máquina virtual en AWS utilizando CloudFormation y flujos de trabajo en GitHub Actions.
 
-## 🛠️ Tecnologías Utilizadas
-* **Proveedor de Nube:** Amazon Web Services (AWS)
-* **Infraestructura como Código (IaC):** AWS CloudFormation
-* **Orquestador de CI/CD:** GitHub Actions
-* **Control de Versiones:** Git & GitHub (Bajo la estrategia Git Flow)
-* **Servidor Web Local:** Apache HTTP Server (`httpd`)
-* **Frontend Base:** HTML5 / CSS3 / JavaScript
+## Tecnologías Utilizadas
+* **AWS CloudFormation** (Infraestructura como Código)
+* **GitHub Actions** (CI/CD / Automatización)
+* **AWS EC2** (Cómputo en la nube con Amazon Linux)
+* **Apache HTTP Server** (Servidor Web)
 
-## ⚙️ Funcionalidad de los Workflows
+## Funcionalidad de Deploy
+El workflow de despliegue valida la plantilla de CloudFormation y lanza el Stack en AWS, configurando la red y arrancando el servidor Apache con el sitio web mediante UserData.
 
-### 1. Deploy (`deploy.yml`)
-Este workflow está automatizado para ejecutarse o dispararse de forma manual (`workflow_dispatch`). Se encarga de las siguientes fases secuenciales:
-* **Validación:** Analiza la estructura sintáctica del template de CloudFormation para mitigar errores previos al aprovisionamiento.
-* **Autenticación:** Configura de manera segura las credenciales de AWS mediante los Secrets del repositorio.
-* **Despliegue:** Ejecuta el comando de creación/actualización del Stack en CloudFormation, aprovisionando los recursos definidos sin interrumpir si no existen cambios nuevos.
+## Funcionalidad de Destroy
+El workflow de destrucción borra el Stack de manera integral, asegurando la eliminación inmediata de todos los recursos aprovisionados para mitigar costos.
 
-### 2. Destroy (`destroy.yml`)
-Este workflow se ejecuta de forma manual mediante interacción directa en la interfaz de GitHub (`workflow_dispatch`). Su función es:
-* **Limpieza Absoluta:** Borrar por completo el Stack de CloudFormation asociado al proyecto.
-* **Remoción:** Eliminar de manera segura la instancia EC2 y sus grupos de seguridad vinculados, garantizando un control estricto del presupuesto y evitando costes imprevistos o adicionales en la plataforma AWS.
-
-## 🖥️ Objetivo del Template EC2 Creado
-El archivo de configuración `template/ec2.yaml` tiene como finalidad inicializar un entorno web funcional y aislado. Describe la creación de los siguientes recursos de infraestructura:
-* **AWS::EC2::Instance:** Despliega una máquina virtual basada en la arquitectura oficial de Amazon Linux.
-* **AWS::EC2::SecurityGroup:** Configura un grupo de seguridad que abre explícitamente el tráfico entrante sobre el **Puerto 80 (HTTP)** para admitir peticiones públicas web y el **Puerto 22 (SSH)** para administración.
-* **UserData:** Incorpora instrucciones automatizadas a nivel de sistema operativo para actualizar repositorios, instalar y arrancar el servidor Apache (`httpd`), recopilar dinámicamente los metadatos de la instancia (ID, IP Pública y Zona de Disponibilidad) e inyectar un archivo `index.html` personalizado que renderiza los datos estudiantiles del examen.
+## Objetivo del Template EC2 Creado
+Definir de manera declarativa una instancia EC2 asociada a un Security Group con el puerto 80 (HTTP) abierto para permitir que cualquier usuario visualice la página web generada por el script de inicialización.
